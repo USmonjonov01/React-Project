@@ -1,0 +1,26 @@
+*{
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: sans-serif;
+}
+
+body {
+  height: 100vh;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  flex-direction: column;
+  padding: 10px;
+  gap: 10px;
+}
+
+h1{
+  color:rgb(40, 15, 103)
+}
+
+.SaveAndCancel{
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
