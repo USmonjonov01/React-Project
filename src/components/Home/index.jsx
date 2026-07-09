@@ -1,12 +1,23 @@
 import { ActionBtn, ActionButton, ActionInput, AddActionForm, Button, Icons, Table, Tbody, Td, Th, Thead, Tr, Wrap, EditInput, FilterWrap, Select, Option, FilterInput, } from "./style";
-import { useState } from "react";
-import { data } from '../../mock/data';
+import { useEffect, useState } from "react";
 function Home() {
-    let StorageData = localStorage.getItem("AllData");
-    const [arr, setArr] = useState(JSON.parse(StorageData) || data);
+    const API = "https://692ad7047615a15ff24dd69e.mockapi.io/Students"
+    const [arr, setArr] = useState([]);
     const [showForm, setShowForm] = useState(false);
     const [student, setStudent] = useState({});
     const [editValue, setEditValue] = useState({});
+
+    const getFetchData = () => {
+        fetch(API)
+            .then((res) => res.json())
+            .then((res) => {
+                setArr(res)
+            })
+    }
+
+    useEffect(() => {
+        getFetchData()
+    }, []);
 
 
     function ActionAdd(e) {
@@ -30,6 +41,18 @@ function Home() {
     };
 
 
+    const addFetchData = (data) => {
+        fetch(API, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        }).then((res) => {
+            if (res.status >= 200 && res.status < 300) getFetchData()
+        })
+    }
+
 
     const addStudentAction = (e) => {
         e.preventDefault();
@@ -37,16 +60,14 @@ function Home() {
         if (student?.title?.length >= 5 && student?.number?.length >= 7 && student?.teacher?.length >= 5 && student?.date?.length >= 5 && student?.balans?.length >= 4) {
             const newStudent = {
                 ...student,
-                id: crypto.randomUUID(),
                 edit: false
             };
 
-            const newArr = [...arr, newStudent];
-
-            setArr(newArr);
-            localStorage.setItem("AllData", JSON.stringify(newArr));
+            addFetchData(newStudent)
             setStudent({});
             setShowForm(false);
+        } else {
+            alert("Malumotlar kam iltimos to'liq malumot kiriting!")
         }
     };
 
@@ -90,14 +111,24 @@ function Home() {
     };
 
 
-    const DeleteAction = function (Del_ID) {
-        let conFirm = confirm("Siz rostanham bu student malumotlarini o'chirmoqchimisiz?")
-        if (conFirm) {
-            let newArr = arr.filter((obj) => obj.id !== Del_ID)
-            setArr(newArr);
-            localStorage.setItem("AllData", JSON.stringify(newArr))
-        } else {
-            return confirm;
+    const DeleteAction = async function (Del_ID) {
+        try {
+            let conFirm = confirm("Siz rostanham bu student malumotlarini o'chirmoqchimisiz?")
+            if (conFirm) {
+                const result = await fetch(`${API}/${Del_ID}`, {
+                    method: "DELETE"
+                });
+                let newArr = result.filter((obj) => obj.id !== Del_ID)
+                setArr(newArr);
+                getFetchData()
+            } else {
+                return confirm;
+            }
+
+        } catch (error) {
+            console.log(error);
+        } finally {
+            getFetchData()
         }
     }
 
@@ -108,27 +139,24 @@ function Home() {
         if (conFirm) {
             let newArr = arr.map((obj) => obj.id === cancel_ID ? { ...obj, edit: false } : obj);
             setArr(newArr);
-            localStorage.setItem("AllData", JSON.stringify(newArr))
         } else {
             return
         }
     }
 
     function filterAction({ target: { value } }) {
-        let originalData = JSON.parse(localStorage.getItem("AllData"));
-        let newArr = originalData.filter((obj) => obj.title.toLowerCase().includes(value.toLowerCase().trim()))
+        let newArr = arr.filter((obj) => obj.title.toLowerCase().trim().includes(value.toLowerCase().trim())) || obj
         setArr(newArr)
     }
 
 
 
     function ChangeSelect({ target: { value } }) {
-        let originalData = JSON.parse(localStorage.getItem("AllData")) || data;
         if (value === "Ustoz" || value === "Raqam" || value === "Sana") {
-            setArr(originalData);
+            setArr(arr);
             return;
         }
-        let newArr = originalData.filter(obj => obj.teacher === value || obj.number === value || obj.date === value);
+        let newArr = arr.filter(obj => obj.teacher === value || obj.number === value || obj.date === value);
         setArr(newArr);
     }
 
@@ -220,20 +248,20 @@ function Home() {
                             <Td type="action">
                                 {obj.edit ? (
                                     <div className="SaveAndCancel">
-                                        <ActionBtn id="save">
-                                            <Icons.Save onClick={() => editSaveAction(obj.id)} />
+                                        <ActionBtn id="save" onClick={() => editSaveAction(obj.id)}>
+                                            <Icons.Save />
                                         </ActionBtn>
-                                        <ActionBtn id="cancel" >
-                                            <Icons.Close onClick={() => CancelAction(obj.id)} />
+                                        <ActionBtn id="cancel" onClick={() => CancelAction(obj.id)} >
+                                            <Icons.Close />
                                         </ActionBtn>
                                     </div>
                                 ) :
                                     <>
-                                        <ActionBtn id="edit" >
-                                            <Icons.Edit onClick={() => EditAction(obj.id)} />
+                                        <ActionBtn id="edit" onClick={() => EditAction(obj.id)}>
+                                            <Icons.Edit />
                                         </ActionBtn>
-                                        <ActionBtn id="delete" >
-                                            <Icons.Trash onClick={() => DeleteAction(obj.id)} />
+                                        <ActionBtn id="delete" onClick={() => DeleteAction(obj.id)} >
+                                            <Icons.Trash />
                                         </ActionBtn>
                                     </>
 
